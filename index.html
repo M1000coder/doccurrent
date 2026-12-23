@@ -1,0 +1,291 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DocCurrent — Version-aware docs, always current</title><meta property="og:title" content="DocCurrent"><meta property="og:description" content="Free version-aware documentation finder — freshness scores, latest warnings, ranked search, snippets and bookmarks. MIT."><meta property="og:image" content="assets/hero.svg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="assets/hero.svg"><meta name="theme-color" content="#0c1214"><link rel="icon" href="assets/logo.svg" type="image/svg+xml"><meta name="description" content="Search versioned library documentation locally, check freshness, copy snippets.">
+<style>
+:root{--bg:#0c1214;--panel:#131c1f;--panel2:#1a262a;--line:#26363c;--text:#ecf6f5;--mut:#93a8ad;--acc:#2dd4bf;--acc2:#7dd3fc;--ok:#3ddc97;--warn:#ffc24b;--bad:#ff6b81;--r:14px}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 400px at 15% -10%,#123a36,transparent),var(--bg);color:var(--text)}
+a{color:var(--acc2)}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:6px}
+header{position:sticky;top:0;z-index:5;backdrop-filter:blur(10px);background:#0c1214cc;border-bottom:1px solid var(--line)}
+.bar{max-width:1280px;margin:auto;display:flex;gap:14px;align-items:center;padding:12px 18px;flex-wrap:wrap}
+.logo{width:38px;height:38px}.brand{font-weight:800;font-size:20px}.brand span{color:var(--acc)}.tag{color:var(--mut);font-size:13px}.sp{flex:1}
+.btn{background:var(--panel2);border:1px solid var(--line);padding:8px 13px;border-radius:10px}.btn:hover{border-color:var(--acc)}
+.btn.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04211d;border:0;font-weight:700}
+main{max-width:1280px;margin:auto;padding:18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.stat b{font-size:26px;display:block}.stat small{color:var(--mut)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.toolbar input[type=search]{flex:1;min-width:220px}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.grid{display:grid;grid-template-columns:minmax(320px,5fr) 7fr;gap:14px;align-items:start}@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.doc{width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:13px;margin-bottom:10px}
+.doc:hover,.doc.sel{border-color:var(--acc)}.doc h3{margin:4px 0;font-size:15px}.mut{color:var(--mut);font-size:13px}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid var(--line)}
+.fresh{color:var(--ok)}.aging{color:var(--warn)}.stale{color:var(--bad)}
+pre{background:#08100f;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:13px}
+.meter{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;max-width:600px;width:92vw}
+dialog::backdrop{background:#000a}label{display:block;margin:10px 0 4px;color:var(--mut);font-size:13px}
+dialog input,dialog select,dialog textarea{width:100%}kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--acc);padding:10px 16px;border-radius:99px;display:none;z-index:9}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.empty{color:var(--mut);text-align:center;padding:34px}
+mark{background:#2dd4bf55;color:inherit;border-radius:3px}.skip{position:absolute;left:-9999px}.skip:focus{left:10px;top:10px;background:var(--acc);color:#000;padding:8px;z-index:20}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.pro{margin-top:14px}.pro h2{margin:0 0 4px}.pro .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
+.pro .mini{background:var(--panel2,#1e222f);border:1px solid var(--line);border-radius:12px;padding:12px}.pro .mini b{display:block;margin-bottom:4px}
+.proOut{margin-top:12px}.proOut pre{max-height:420px}.badge-ok{color:var(--ok,#3ddc97)}.badge-bad{color:var(--bad,#ff5470)}
+
+img{max-width:100%}button,input,select{min-height:44px}input[type=checkbox]{min-height:auto;width:20px;height:20px}
+.proOut{overflow-x:auto}.proOut table{min-width:520px}pre{max-width:100%}
+textarea{width:100%}dialog{max-height:92vh;overflow:auto}#toast{max-width:92vw;text-align:center}
+.engine{margin-top:14px}.engine h2{margin:0 0 4px}.engine textarea{font-family:ui-monospace,monospace;font-size:13px}
+@media(max-width:640px){main{padding:12px}.bar{padding:10px 12px}.stats{grid-template-columns:1fr 1fr}
+ .toolbar>*{flex:1 1 140px;min-width:0!important}.toolbar input[type=search]{flex-basis:100%}
+ .grid{grid-template-columns:minmax(0,1fr)}.pro .grid2{grid-template-columns:minmax(0,1fr)}
+ .btn{flex:1 1 auto}header .btn{flex:0 1 auto}table{display:block;overflow-x:auto}}
+</style></head><body>
+<a class="skip" href="#list">Skip to documents</a>
+<header><div class="bar"><img class="logo" src="assets/logo.svg" alt=""><div><div class="brand">Doc<span>Current</span></div><div class="tag">Version-aware documentation · freshness-checked · fully local</div></div><div class="sp"></div>
+<button class="btn" id="importBtn">Import</button><button class="btn" id="exportBtn">Export</button><button class="btn primary" id="newBtn">+ Add doc</button>
+<input type="file" id="file" accept="application/json,.md,.txt" hidden></div></header>
+<main>
+<section class="stats" id="stats" aria-label="Statistics"></section>
+<div class="toolbar" role="search">
+<input type="search" id="q" placeholder="Ask the docs: “how to debounce”, “migrate to v3”…  ( / )" aria-label="Search documentation">
+<select id="fLib" aria-label="Library filter"><option value="">All libraries</option></select>
+<select id="fLang" aria-label="Language filter"><option value="">All languages</option></select>
+<select id="fFresh" aria-label="Freshness filter"><option value="">Any freshness</option><option value="fresh">Fresh</option><option value="aging">Aging</option><option value="stale">Stale</option></select>
+<label class="row" style="margin:0"><input type="checkbox" id="onlyLatest"> Latest version only</label>
+<label class="row" style="margin:0"><input type="checkbox" id="onlyBm"> ★ Bookmarked</label>
+</div>
+<div class="grid"><section id="list" aria-label="Documents" aria-live="polite"></section><section id="detail" aria-label="Document detail"></section></div>
+<p class="mut">Shortcuts: <kbd>/</kbd> search · <kbd>n</kbd> add doc · <kbd>j</kbd>/<kbd>k</kbd> navigate · <kbd>b</kbd> bookmark · <kbd>c</kbd> copy snippet · <kbd>?</kbd> help</p>
+<section class="card pro" id="proPanel" aria-label="AI context pack, audit and version diff">
+<h2>🧭 AI Context Pack · Freshness audit · Version diff</h2>
+<p class="mut">Stop feeding assistants outdated docs: build a cited, version-pinned context pack inside a token budget, generate <code>llms.txt</code>, audit stale pages and diff versions — all local.</p>
+<div class="grid2">
+<div class="mini"><b>Context Pack for AI</b><label>Token budget <input id="packBudget" type="number" value="4000" min="200" step="200" style="width:100px"></label><label><input type="checkbox" id="packBookmarks"> Bookmarked only</label><div class="row"><button class="btn primary" id="buildPack">Build &amp; copy pack</button><button class="btn" id="downloadPack">Download .md</button></div></div>
+<div class="mini"><b>llms.txt generator</b><span class="mut">A machine-readable index of your latest-version pages for AI crawlers and agents.</span><div class="row"><button class="btn" id="genLlms">Generate llms.txt</button></div></div>
+<div class="mini"><b>Freshness audit</b><span class="mut">Stale, outdated-version, low-trust and snippet-less pages, with a corpus health score.</span><div class="row"><button class="btn" id="runAudit">Run audit</button></div></div>
+<div class="mini"><b>Version diff</b><span class="mut">Compare every stored version of the selected library: titles and snippets added / removed.</span><div class="row"><button class="btn" id="versionDiff">Diff selected library</button></div></div>
+<div class="mini"><b>Citation copy</b><span class="mut">Copy a verifiable citation (library@version, updated date, trust) for the selected page.</span><div class="row"><button class="btn" id="copyCitation">Copy citation</button></div></div>
+</div><div class="proOut" id="proOut" aria-live="polite"></div></section>
+
+<section class="card engine" id="enginePanel" aria-label="Manifest audit and Markdown import">
+<h2>📦 package.json audit · Markdown import · Duplicates</h2>
+<p class="mut">Paste a <code>package.json</code> (or any <code>{"dependencies":{…}}</code>) to check every dependency against your stored docs with real semver ranges (<code>^</code>, <code>~</code>, <code>&gt;=</code>…). Or paste a Markdown page — frontmatter (<code>lib</code>, <code>version</code>, <code>lang</code>, <code>topic</code>) is read, the first heading becomes the title and the first code fence the snippet.</p>
+<label for="engineInput">package.json or Markdown</label>
+<textarea id="engineInput" rows="7" placeholder='{"dependencies":{"react":"^19.0.0","next":"15.1.0","left-pad":"^1.3.0"}}'></textarea>
+<div class="row" style="margin-top:10px"><button class="btn primary" id="auditManifest">Audit against docs</button>
+<button class="btn" id="importMarkdown">Import as Markdown page</button><button class="btn" id="findDupes">Find duplicates</button>
+<button class="btn" id="sampleManifest">Load sample manifest</button><button class="btn" id="resetDemo">Reset demo data</button></div>
+<div class="proOut" id="engineOut" aria-live="polite"></div></section>
+</main>
+<dialog id="dlg"><form method="dialog" id="form"><h2>Add documentation page</h2>
+<label>Library *<input name="lib" required placeholder="my-lib"></label>
+<div class="row"><div style="flex:1"><label>Version *<input name="version" required placeholder="3.2.0"></label></div>
+<div style="flex:1"><label>Language<input name="lang" placeholder="TypeScript"></label></div>
+<div style="flex:1"><label>Topic<input name="topic" placeholder="Routing"></label></div></div>
+<label>Title *<input name="title" required placeholder="Getting started with routing"></label>
+<label>Summary<textarea name="body" rows="3" placeholder="What this page explains, in your own words…"></textarea></label>
+<label>Code snippet<textarea name="code" rows="4" placeholder="import { route } from 'my-lib';"></textarea></label>
+<div class="row" style="margin-top:14px"><button class="btn primary" value="save">Add</button><button class="btn" value="cancel" formnovalidate>Cancel</button></div></form></dialog>
+<dialog id="help"><h2>Keyboard shortcuts</h2><p><kbd>/</kbd> search · <kbd>n</kbd> add · <kbd>j</kbd>/<kbd>k</kbd> navigate · <kbd>b</kbd> bookmark · <kbd>c</kbd> copy snippet · <kbd>Esc</kbd> close</p><form method="dialog"><button class="btn primary">Close</button></form></dialog>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+const KEY="doccurrent.v1",$=s=>document.querySelector(s),D=864e5,now=Date.now();
+const seed=[
+{id:"d1",lib:"react",version:"19.0.0",latest:"19.0.0",lang:"TypeScript",topic:"Hooks",title:"useActionState for form actions",updated:now-6*D,trust:96,bm:true,body:"useActionState wraps an async action and exposes pending state plus the last returned value, replacing manual useState + try/catch in forms. The action receives previous state as its first argument.",code:"const [state, submit, pending] = useActionState(\n  async (prev, formData) => save(formData), null);"},
+{id:"d2",lib:"react",version:"18.3.1",latest:"19.0.0",lang:"TypeScript",topic:"Hooks",title:"useTransition and concurrent rendering (v18)",updated:now-240*D,trust:88,bm:false,body:"In React 18, useTransition marks updates as non-urgent so typing stays responsive. Note: v19 adds async transitions support — prefer the current docs for new code.",code:"const [pending, startTransition] = useTransition();\nstartTransition(() => setTab('posts'));"},
+{id:"d3",lib:"next",version:"15.1.0",latest:"15.1.0",lang:"TypeScript",topic:"Routing",title:"App Router: layouts, loading and error boundaries",updated:now-12*D,trust:94,bm:true,body:"Nested layouts share UI across routes without remounting. loading.tsx streams a fallback instantly; error.tsx catches render errors per segment with a reset() retry.",code:"export default function Layout({ children }) {\n  return <section>{children}</section>;\n}"},
+{id:"d4",lib:"tailwindcss",version:"4.0.0",latest:"4.0.0",lang:"CSS",topic:"Configuration",title:"CSS-first configuration with @theme",updated:now-20*D,trust:92,bm:false,body:"Tailwind v4 moves configuration into CSS: define design tokens in @theme and they become utilities automatically. No tailwind.config.js needed for most projects.",code:"@import \"tailwindcss\";\n@theme { --color-brand: #2dd4bf; }"},
+{id:"d5",lib:"fastapi",version:"0.115.0",latest:"0.115.0",lang:"Python",topic:"Validation",title:"Pydantic v2 models and response filtering",updated:now-45*D,trust:90,bm:false,body:"Declare a response_model to filter and document output fields. Pydantic v2 validates with compiled core schemas, much faster than v1, and uses model_dump() instead of dict().",code:"class Item(BaseModel):\n    name: str\n    price: float\n\n@app.get('/items', response_model=list[Item])\ndef items(): ..."},
+{id:"d6",lib:"postgres",version:"16.4",latest:"17.2",lang:"SQL",topic:"Performance",title:"EXPLAIN ANALYZE and index-only scans (v16)",updated:now-320*D,trust:85,bm:false,body:"EXPLAIN (ANALYZE, BUFFERS) shows real row counts vs estimates. Index-only scans need a covering index and a recent VACUUM to update the visibility map. v17 improves vacuum memory handling.",code:"EXPLAIN (ANALYZE, BUFFERS)\nSELECT id, total FROM orders WHERE user_id = 42;"},
+{id:"d7",lib:"rust",version:"1.84.0",latest:"1.84.0",lang:"Rust",topic:"Async",title:"Async closures and Send bounds",updated:now-9*D,trust:93,bm:false,body:"Async closures (stabilised in 1.85-era toolchains) let you write |x| async move { … } with correct lifetime inference, replacing many boxed-future workarounds in trait definitions.",code:"let fetch = async |id: u64| -> Result<Item> {\n    client.get(id).await\n};"},
+{id:"d8",lib:"vue",version:"3.5.13",latest:"3.5.13",lang:"TypeScript",topic:"Reactivity",title:"useTemplateRef and reactive props destructure",updated:now-30*D,trust:91,bm:true,body:"Vue 3.5 adds useTemplateRef() for typed template refs and makes destructured props reactive by default in <script setup>, removing the need for toRefs in most components.",code:"const input = useTemplateRef('input');\nonMounted(() => input.value?.focus());"}];
+let state;try{state=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!state||!Array.isArray(state.docs))state={docs:seed,sel:"d1",seq:9};
+let storageWarned=false;const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){if(!storageWarned){storageWarned=true;setTimeout(()=>toast("Storage blocked or full — export a backup; changes stay in memory"),50)}}};
+async function copyText(s){try{await navigator.clipboard.writeText(s);return true}catch(e){const ta=document.createElement("textarea");ta.value=s;ta.style.position="fixed";ta.style.opacity="0";document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();if(!ok)toast("Copy blocked by browser — select the text manually");return ok}}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ageD=d=>Math.floor((Date.now()-d.updated)/D);
+const fresh=d=>ageD(d)<=60?"fresh":ageD(d)<=180?"aging":"stale";
+const latestOf=lib=>state.docs.filter(x=>x.lib===lib).reduce((m,x)=>{const cand=semverCompare(x.version,x.latest||"0")>=0?x.version:x.latest;return semverCompare(cand,m)>0?cand:m},"0");
+const isLatest=d=>semverCompare(d.version,latestOf(d.lib))>=0;
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",2600)}
+function score(d,q){if(!q)return d.trust;
+ const terms=q.toLowerCase().split(/[^a-z0-9@.]+/).filter(w=>w.length>1);if(!terms.length)return d.trust;
+ const docs=state.docs,N=Math.max(1,docs.length);
+ const field=(txt,w)=>{const s=String(txt||"").toLowerCase();return terms.reduce((a,term)=>{
+   const tf=s.split(term).length-1;if(!tf)return a;
+   const df=docs.filter(x=>(x.lib+" "+x.title+" "+x.topic+" "+x.body+" "+x.code).toLowerCase().includes(term)).length;
+   const idf=Math.log(1+(N-df+0.5)/(df+0.5));return a+w*idf*(tf*2.2)/(tf+1.2)},0)};
+ let s=field(d.title,6)+field(d.lib,5)+field(d.topic,3)+field(d.body,1.5)+field(d.code,1);
+ if(terms.some(term=>term===d.lib||term===d.lib+"@"+d.version))s+=8;
+ return Math.round((s+(isLatest(d)?2:0)+(fresh(d)==="fresh"?1:0))*10)/10}
+function filtered(){const q=$("#q").value.trim(),lib=$("#fLib").value,lang=$("#fLang").value,fr=$("#fFresh").value;
+ return state.docs.filter(d=>(!lib||d.lib===lib)&&(!lang||d.lang===lang)&&(!fr||fresh(d)===fr)
+  &&(!$("#onlyLatest").checked||isLatest(d))&&(!$("#onlyBm").checked||d.bm)&&(!q||score(d,q)>2))
+  .sort((a,b)=>score(b,q)-score(a,q))}
+function fill(sel,vals){const cur=$(sel).value;$(sel).innerHTML=$(sel).options[0].outerHTML+vals.map(v=>`<option ${v===cur?"selected":""}>${esc(v)}</option>`).join("")}
+function render(){save();
+ fill("#fLib",[...new Set(state.docs.map(d=>d.lib))].sort());fill("#fLang",[...new Set(state.docs.map(d=>d.lang))].sort());
+ const libs=new Set(state.docs.map(d=>d.lib)).size, stale=state.docs.filter(d=>fresh(d)==="stale").length,
+  outdated=state.docs.filter(d=>!isLatest(d)).length, avg=Math.round(state.docs.reduce((s,d)=>s+d.trust,0)/Math.max(1,state.docs.length));
+ $("#stats").innerHTML=[[state.docs.length,"doc pages"],[libs,"libraries"],[avg+"%","avg trust score"],[outdated,"not latest version"],[stale,"stale (>6 mo)"]].map(([v,l])=>`<div class="card stat"><b>${v}</b><small>${l}</small></div>`).join("");
+ const a=filtered(),q=$("#q").value.trim();
+ const hi=t=>{let h=esc(t);if(q)for(const w of q.split(/\s+/).filter(w=>w.length>2))h=h.replace(new RegExp("("+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","ig"),"<mark>$1</mark>");return h};
+ $("#list").innerHTML=a.length?a.map(d=>`<button class="doc ${d.id===state.sel?"sel":""}" data-id="${esc(d.id)}" aria-pressed="${d.id===state.sel}">
+  <span class="pill">${esc(d.lib)}@${esc(d.version)}</span> ${isLatest(d)?'<span class="pill fresh">latest</span>':`<span class="pill stale">→ ${esc(d.latest)} available</span>`}
+  <span class="pill ${fresh(d)}">${fresh(d)} · ${ageD(d)}d</span> ${d.bm?"★":""}
+  <h3>${hi(d.title)}</h3><div class="mut">${esc(d.topic)} · ${esc(d.lang)} · trust ${d.trust}%${q?" · relevance "+score(d,q):""}</div></button>`).join("")
+  :'<div class="card empty">No docs match. Try fewer filters or add a page.</div>';
+ document.querySelectorAll(".doc").forEach(b=>b.onclick=()=>{state.sel=b.dataset.id;render()});
+ const d=state.docs.find(x=>x.id===state.sel)||a[0];if(!d){$("#detail").innerHTML="";return}state.sel=d.id;
+ const versions=state.docs.filter(x=>x.lib===d.lib);
+ $("#detail").innerHTML=`<div class="card"><div class="row"><span class="pill">${esc(d.lib)}</span>
+ <label style="margin:0">Version <select id="ver">${versions.map(v=>`<option value="${esc(v.id)}" ${v.id===d.id?"selected":""}>${esc(v.version)}${isLatest(v)?" (latest)":""}</option>`).join("")}</select></label>
+ <span class="pill ${fresh(d)}">${fresh(d)} · updated ${ageD(d)} days ago</span></div>
+ <h2 style="margin:8px 0">${esc(d.title)}</h2>
+ ${isLatest(d)?"":`<p class="pill stale">⚠ You are reading ${esc(d.version)} — latest is ${esc(d.latest)}. APIs may differ.</p>`}
+ <p>${esc(d.body)}</p><h3>Snippet</h3><pre><code>${esc(d.code||"// no snippet")}</code></pre>
+ <div class="row"><button class="btn primary" id="copy">Copy snippet</button><button class="btn" id="bm">${d.bm?"★ Bookmarked":"☆ Bookmark"}</button>
+ <button class="btn" id="refresh">Mark reviewed today</button><button class="btn" id="del">Delete</button></div>
+ <h3>Trust score ${d.trust}%</h3><div class="meter" role="img" aria-label="Trust ${d.trust} percent"><i style="width:${d.trust}%"></i></div>
+ <p class="mut">${Math.max(1,Math.round((d.body+" "+d.code).split(/\s+/).length/180))} min read · Trust blends recency, version currency and source verification. Topic: ${esc(d.topic)} · Language: ${esc(d.lang)}</p></div>`;
+ $("#ver").onchange=e=>{state.sel=e.target.value;render()};
+ $("#copy").onclick=()=>{copyText(d.code||"");toast("Snippet copied")};
+ $("#bm").onclick=()=>{d.bm=!d.bm;render()};
+ $("#refresh").onclick=()=>{d.updated=Date.now();d.trust=Math.min(99,d.trust+2);toast("Marked reviewed — freshness reset");render()};
+ $("#del").onclick=()=>{if(confirm("Delete this doc page?")){state.docs=state.docs.filter(x=>x!==d);state.sel=state.docs[0]?.id;render()}};
+}
+$("#newBtn").onclick=()=>$("#dlg").showModal();
+$("#form").addEventListener("submit",e=>{if(e.submitter?.value!=="save")return;const f=new FormData(e.target);
+ const lib=f.get("lib").trim().toLowerCase(),ver=f.get("version").trim();
+ const latest=latestOf(lib);
+ const d={id:"d"+(state.seq++),lib,version:ver,latest:semverCompare(ver,latest)>0?ver:latest,lang:f.get("lang").trim()||"—",topic:f.get("topic").trim()||"General",
+  title:f.get("title").trim(),body:f.get("body").trim(),code:f.get("code").trim(),updated:Date.now(),trust:80,bm:false};
+ state.docs.unshift(d);state.sel=d.id;e.target.reset();toast("Doc added: "+lib+"@"+ver);render()});
+$("#exportBtn").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}));a.download="doccurrent-export.json";a.click();toast("Exported "+state.docs.length+" pages")};
+$("#importBtn").onclick=()=>$("#file").click();
+$("#file").onchange=async e=>{const f=e.target.files[0];e.target.value="";try{const text=await f.text();
+ if(/\.md$|\.txt$/i.test(f.name)||!text.trim().startsWith("{")&&!text.trim().startsWith("[")){
+  const d=parseMarkdownDoc(text,f.name);state.docs.unshift(d);state.sel=d.id;render();toast("Imported Markdown page: "+d.title);return}
+ const d=JSON.parse(text);const arr=Array.isArray(d)?d:d.docs;if(!Array.isArray(arr))throw 0;
+ state.docs=arr.map(normalizeDoc).filter(Boolean);if(!state.docs.length)throw 0;state.sel=state.docs[0].id;render();
+ toast("Imported "+state.docs.length+" pages")}catch(_){toast("Import failed: invalid DocCurrent JSON/Markdown")}};
+["q","fLib","fLang","fFresh","onlyLatest","onlyBm"].forEach(id=>$("#"+id).addEventListener("input",render));
+document.addEventListener("keydown",e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(document.querySelector("dialog[open]"))return;if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&e.key!=="Escape")return;
+ const a=filtered(),idx=a.findIndex(d=>d.id===state.sel);
+ if(e.key==="/"){e.preventDefault();$("#q").focus()}else if(e.key==="n")$("#dlg").showModal();
+ else if(e.key==="?")$("#help").showModal();
+ else if(e.key==="j"&&a[idx+1]){state.sel=a[idx+1].id;render()}else if(e.key==="k"&&a[idx-1]){state.sel=a[idx-1].id;render()}
+ else if(e.key==="b")$("#bm")?.click();else if(e.key==="c")$("#copy")?.click()});
+
+/* --- Pro pack: AI context pack, llms.txt, freshness audit, version diff, citations --- */
+const proOut=html=>{$("#proOut").innerHTML=html};
+const estTokens=s=>Math.ceil(String(s).length/4);
+function buildContextPack(){const budget=+$("#packBudget").value||4000;
+ let docs=state.docs.filter(d=>isLatest(d)&&(!$("#packBookmarks").checked||d.bm)).sort((a,b)=>b.trust-a.trust);
+ let pack="# Documentation context pack\nGenerated "+new Date().toISOString().slice(0,10)+" · latest versions only · cite as [lib@version]\n";
+ let used=estTokens(pack),included=0,skipped=0;
+ for(const d of docs){const block=`\n## ${d.title} [${d.lib}@${d.version}]\nUpdated ${new Date(d.updated).toISOString().slice(0,10)} · trust ${d.trust}% · ${d.topic}\n${d.body}\n\`\`\`${(d.lang||"").toLowerCase()}\n${d.code||""}\n\`\`\`\n`;
+  if(used+estTokens(block)>budget){skipped++;continue}pack+=block;used+=estTokens(block);included++}
+ return {pack,used,budget,included,skipped}}
+function downloadText(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+$("#buildPack").onclick=()=>{const r=buildContextPack();copyText(r.pack);
+ proOut(`<h3>Context pack copied — ${r.included} page(s), ~${r.used}/${r.budget} tokens${r.skipped?", "+r.skipped+" skipped over budget":""}</h3><pre>${esc(r.pack)}</pre>`);toast("Context pack copied (~"+r.used+" tokens)")};
+$("#downloadPack").onclick=()=>{const r=buildContextPack();downloadText("context-pack.md",r.pack,"text/markdown");toast("Context pack downloaded")};
+$("#genLlms").onclick=()=>{const latest=state.docs.filter(isLatest);
+ const txt="# Docs index (llms.txt)\n> Latest-version pages only, generated locally.\n\n"+[...new Set(latest.map(d=>d.lib))].map(lib=>`## ${lib}\n`+latest.filter(d=>d.lib===lib).map(d=>`- [${d.title}](${lib}@${d.version}): ${d.topic}, updated ${new Date(d.updated).toISOString().slice(0,10)}, trust ${d.trust}%`).join("\n")).join("\n\n")+"\n";
+ downloadText("llms.txt",txt,"text/plain");proOut(`<h3>llms.txt generated (${latest.length} latest pages)</h3><pre>${esc(txt)}</pre>`)};
+$("#runAudit").onclick=()=>{const rows=state.docs.map(d=>({d,issues:[!isLatest(d)&&"not latest ("+d.version+" → "+d.latest+")",fresh(d)==="stale"&&"stale "+ageD(d)+"d",d.trust<88&&"low trust "+d.trust+"%",!d.code&&"no snippet"].filter(Boolean)}));
+ const bad=rows.filter(r=>r.issues.length);const health=Math.round(100*(1-bad.length/Math.max(1,rows.length)));
+ proOut(`<h3>Freshness audit — corpus health ${health}%</h3>${bad.length?`<table><tr><th>Page</th><th>Problems</th></tr>${bad.map(r=>`<tr><td>${esc(r.d.lib)}@${esc(r.d.version)} — ${esc(r.d.title)}</td><td class="badge-bad">${r.issues.join("; ")}</td></tr>`).join("")}</table>`:'<p class="badge-ok">✅ Every page is latest, fresh and snippet-backed.</p>'}`)};
+$("#versionDiff").onclick=()=>{const sel=state.docs.find(d=>d.id===state.sel);if(!sel)return;
+ const vers=state.docs.filter(d=>d.lib===sel.lib).sort((a,b)=>a.version.localeCompare(b.version,undefined,{numeric:true}));
+ if(vers.length<2)return proOut(`<p class="mut">Only one stored version of ${esc(sel.lib)} — add another version to diff.</p>`);
+ const lines=d=>new Set((d.title+"\n"+(d.code||"")).split("\n").map(s=>s.trim()).filter(Boolean));
+ let html=`<h3>Version diff — ${esc(sel.lib)}</h3>`;
+ for(let k=1;k<vers.length;k++){const a=lines(vers[k-1]),b=lines(vers[k]);
+  html+=`<h4>${esc(vers[k-1].version)} → ${esc(vers[k].version)}</h4><pre>${[...b].filter(l=>!a.has(l)).map(l=>"+ "+esc(l)).join("\n")||"+ (nothing added)"}\n${[...a].filter(l=>!b.has(l)).map(l=>"- "+esc(l)).join("\n")||"- (nothing removed)"}</pre>`}
+ proOut(html)};
+$("#copyCitation").onclick=()=>{const d=state.docs.find(x=>x.id===state.sel);if(!d)return;
+ const cite=`[${d.lib}@${d.version}] ${d.title} — updated ${new Date(d.updated).toISOString().slice(0,10)}, trust ${d.trust}%${isLatest(d)?", latest version":", WARNING latest is "+d.latest}`;
+ copyText(cite);proOut(`<h3>Citation copied</h3><pre>${esc(cite)}</pre>`);toast("Citation copied")};
+
+/*ENGINE-START*/
+function parseSemver(v){const m=String(v??"").trim().replace(/^[v=^~<> ]+/,"").match(/^(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?/);
+ if(!m)return[0,0,0,""];return[+m[1],+(m[2]||0),+(m[3]||0),m[4]||""]}
+function semverCompare(a,b){const x=parseSemver(a),y=parseSemver(b);
+ for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]<y[i]?-1:1;
+ if(x[3]===y[3])return 0;if(!x[3])return 1;if(!y[3])return-1;return x[3]<y[3]?-1:1}
+function satisfiesRange(version,range){const r=String(range||"").trim();
+ if(!r||r==="*"||r==="latest")return true;
+ return r.split("||").some(part=>part.trim().split(/\s+/).filter(Boolean).every(cond=>{
+  const m=cond.match(/^(>=|<=|>|<|=|\^|~)?\s*v?(.+)$/);if(!m)return false;
+  const op=m[1]||"=",target=m[2].replace(/\.x$/i,".0"),cmp=semverCompare(version,target);
+  if(op===">=")return cmp>=0;if(op==="<=")return cmp<=0;if(op===">")return cmp>0;if(op==="<")return cmp<0;
+  if(op==="=")return cmp===0||(/\.x$/i.test(m[2])&&parseSemver(version)[0]===parseSemver(target)[0]);
+  const v=parseSemver(version),t=parseSemver(target);
+  if(op==="~")return cmp>=0&&v[0]===t[0]&&v[1]===t[1];
+  if(op==="^")return cmp>=0&&(t[0]>0?v[0]===t[0]:t[1]>0?v[0]===0&&v[1]===t[1]:v[0]===0&&v[1]===0&&v[2]===t[2]);
+  return false}))}
+function parseManifest(text){const d=JSON.parse(text);
+ const deps={...(d.dependencies||{}),...(d.devDependencies||{}),...(d.peerDependencies||{})};
+ if(!Object.keys(deps).length&&d.name&&d.version)deps[d.name]=d.version;
+ return Object.entries(deps).map(([name,range])=>({name:name.toLowerCase().replace(/^@[^/]+\//,""),fullName:name,range:String(range)}))}
+function parseMarkdownDoc(text,filename){let meta={},body=String(text||"");
+ const fm=body.match(/^---\n([\s\S]*?)\n---\n?/);
+ if(fm){for(const line of fm[1].split("\n")){const m=line.match(/^([\w-]+):\s*(.+)$/);if(m)meta[m[1].toLowerCase()]=m[2].trim().replace(/^["']|["']$/g,"")}body=body.slice(fm[0].length)}
+ const title=(body.match(/^#\s+(.+)$/m)||[])[1]||meta.title||String(filename||"Imported page").replace(/\.(md|txt)$/i,"");
+ const code=(body.match(/```[\w-]*\n([\s\S]*?)```/)||[])[1]||"";
+ const clean=body.replace(/^#.*$/m,"").replace(/```[\s\S]*?```/g,"").replace(/[#>*_`]/g,"").replace(/\s+/g," ").trim();
+ return {id:"d"+Date.now().toString(36),lib:(meta.lib||meta.library||"imported").toLowerCase(),version:meta.version||"0.0.0",
+  latest:meta.latest||meta.version||"0.0.0",lang:meta.lang||meta.language||"—",topic:meta.topic||"Imported",
+  title:title.trim(),body:clean.slice(0,4000)||"Imported Markdown page.",code:code.trim().slice(0,4000),
+  updated:Date.now(),trust:75,bm:false}}
+function normalizeDoc(x,n){if(!x||typeof x!=="object"||!x.title)return null;
+ const num=(v,d)=>Number.isFinite(+v)?+v:d;
+ return {id:String(x.id||"d"+(9000+n)),lib:String(x.lib||"unknown").toLowerCase(),version:String(x.version||"0.0.0"),
+  latest:String(x.latest||x.version||"0.0.0"),lang:String(x.lang||"—"),topic:String(x.topic||"General"),
+  title:String(x.title),body:String(x.body||""),code:String(x.code||""),updated:num(x.updated,Date.now()),
+  trust:Math.min(99,Math.max(0,num(x.trust,75))),bm:!!x.bm}}
+function jaccard(a,b){const A=new Set(String(a).toLowerCase().split(/\W+/).filter(w=>w.length>2)),
+ B=new Set(String(b).toLowerCase().split(/\W+/).filter(w=>w.length>2));
+ if(!A.size||!B.size)return 0;let inter=0;for(const w of A)if(B.has(w))inter++;
+ return inter/(A.size+B.size-inter)}
+/*ENGINE-END*/
+const engineOut=html=>{$("#engineOut").innerHTML=html};
+$("#auditManifest").onclick=()=>{let deps;try{deps=parseManifest($("#engineInput").value)}
+ catch(e){return engineOut('<p class="badge-bad">Not valid JSON — paste a package.json.</p>')}
+ if(!deps.length)return engineOut('<p class="badge-bad">No dependencies found in that manifest.</p>');
+ const rows=deps.map(dep=>{const docs=state.docs.filter(d=>d.lib===dep.name);
+  if(!docs.length)return{...dep,status:"no docs stored",cls:"badge-bad",doc:"—"};
+  const best=docs.reduce((a,b)=>semverCompare(b.version,a.version)>0?b:a);
+  const ok=satisfiesRange(best.version,dep.range);
+  return{...dep,doc:best.lib+"@"+best.version,cls:ok?"badge-ok":"badge-bad",
+   status:ok?"docs cover your range":"docs "+best.version+" outside range "+dep.range+" — update docs or pin"}});
+ const bad=rows.filter(r=>r.cls!=="badge-ok").length;
+ engineOut(`<h3>Manifest audit — ${rows.length-bad}/${rows.length} dependencies covered by current docs</h3>
+ <table><tr><th>Dependency</th><th>Range</th><th>Best stored doc</th><th>Verdict</th></tr>
+ ${rows.map(r=>`<tr><td>${esc(r.fullName)}</td><td><code>${esc(r.range)}</code></td><td>${esc(r.doc)}</td><td class="${r.cls}">${esc(r.status)}</td></tr>`).join("")}</table>`)};
+$("#importMarkdown").onclick=()=>{const text=$("#engineInput").value.trim();
+ if(!text)return engineOut('<p class="badge-bad">Paste Markdown first.</p>');
+ if(text.startsWith("{"))return engineOut('<p class="badge-bad">That looks like JSON — use “Audit against docs” for a package.json, or paste Markdown here.</p>');
+ const d=parseMarkdownDoc(text);state.docs.unshift(d);state.sel=d.id;render();
+ engineOut(`<p class="badge-ok">Imported “${esc(d.title)}” as ${esc(d.lib)}@${esc(d.version)}.</p>`);toast("Markdown page imported")};
+$("#findDupes").onclick=()=>{const pairs=[];
+ for(let i=0;i<state.docs.length;i++)for(let j=i+1;j<state.docs.length;j++){
+  const a=state.docs[i],b=state.docs[j];
+  const same=a.lib===b.lib&&a.version===b.version&&a.title.toLowerCase()===b.title.toLowerCase();
+  const sim=jaccard(a.title+" "+a.body,b.title+" "+b.body);
+  if(same||sim>0.75)pairs.push([a,b,same?"exact duplicate":Math.round(sim*100)+"% similar"])}
+ engineOut(pairs.length?`<h3>Possible duplicates</h3><table><tr><th>Page A</th><th>Page B</th><th>Why</th></tr>${pairs.map(([a,b,w])=>`<tr><td>${esc(a.lib)}@${esc(a.version)} ${esc(a.title)}</td><td>${esc(b.lib)}@${esc(b.version)} ${esc(b.title)}</td><td>${w}</td></tr>`).join("")}</table>`
+  :'<p class="badge-ok">✅ No duplicates or near-duplicates found.</p>')};
+$("#sampleManifest").onclick=()=>{$("#engineInput").value=JSON.stringify({name:"my-app",dependencies:{react:"^19.0.0",next:"15.1.0",postgres:">=17.0.0","left-pad":"^1.3.0"},devDependencies:{tailwindcss:"^4.0.0"}},null,2);toast("Sample manifest loaded")};
+$("#resetDemo").onclick=()=>{if(confirm("Reset to the seeded demo data?")){state={docs:JSON.parse(JSON.stringify(seed)),sel:"d1",seq:9};render();engineOut('<p>Demo data restored.</p>')}};
+
+render();
+</script></body></html>
